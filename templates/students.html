@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}รายชื่อนักศึกษา{% endblock %}
+{% block breadcrumb %}รายชื่อนักศึกษา{% endblock %}
+{% block content %}
+<section class="page-heading page-heading-row">
+  <div><div class="eyebrow"><span class="eyebrow-line"></span>STUDENT DIRECTORY</div><h1>รายชื่อนักศึกษา<span class="title-period">.</span></h1><p>ติดตามรายชื่อและสถานะการลงทะเบียนของแต่ละกลุ่มเรียน</p></div>
+  <div class="roster-date"><span class="roster-date-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v14H4zM8 3.5v4M16 3.5v4M4 9.5h16"></path></svg></span><span><small>ข้อมูลจากฐานข้อมูล</small><strong>นักศึกษาทั้งหมด</strong></span></div>
+</section>
+
+<section class="stats-grid stats-grid-three">
+  <article class="stat-card"><div class="stat-icon stat-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"></circle><path d="M3.5 19v-1.2a4.3 4.3 0 0 1 4.3-4.3h2.4a4.3 4.3 0 0 1 4.3 4.3V19M16 5a3.5 3.5 0 0 1 0 6.5M17.7 14a3.8 3.8 0 0 1 2.8 3.7V19"></path></svg></div><div><span>นักศึกษาทั้งหมด</span><strong>{{ stats.students or 0 }}</strong></div><small class="stat-note">คน</small></article>
+  <article class="stat-card"><div class="stat-icon stat-peach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v14H4zM8 3.5v4M16 3.5v4M4 9.5h16M8 13h3M8 16h6"></path></svg></div><div><span>กำลังลงทะเบียน</span><strong>{{ stats.active_enrollments or 0 }}</strong></div><small class="stat-note">รายการ</small></article>
+  <article class="stat-card stat-card-dark"><div class="stat-icon stat-mint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 4l8 3.5-8 3.5-8-3.5Z"></path><path d="M6 10v5.5c3.5 3 8.5 3 12 0V10"></path><path d="M8 20h8"></path></svg></div><div><span>ภาควิชา</span><strong>{{ stats.departments or 0 }}</strong></div><small class="stat-note">ที่มีนักศึกษา</small></article>
+</section>
+
+<section class="panel data-panel roster-panel">
+  <div class="panel-heading list-heading">
+    <div><div class="eyebrow">ENROLLMENT ROSTER</div><h2>รายชื่อตามกลุ่มเรียน</h2><p>{% if selected_section_info %}{{ selected_section_info.course_code }} · {{ selected_section_info.course_name }} · กลุ่ม {{ selected_section_info.section_no }}{% else %}แสดงรายชื่อนักศึกษาที่มีรายการลงทะเบียน{% endif %}</p></div>
+    <form class="filter-form roster-filters" method="get" action="{{ url_for('students') }}">
+      <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg><input type="search" name="q" value="{{ search }}" placeholder="ค้นหาชื่อนักศึกษา"></label>
+      <select class="filter-select" name="section_id" aria-label="เลือกกลุ่มเรียน"><option value="">ทุกกลุ่มเรียน</option>{% for item in section_options %}<option value="{{ item.section_id }}" {% if selected_section == item.section_id %}selected{% endif %}>{{ item.course_code }} · กลุ่ม {{ item.section_no }} · {{ item.academic_year }}/{{ item.semester_no }}</option>{% endfor %}</select>
+      <button class="button button-quiet" type="submit">ค้นหา</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table student-table">
+      <thead><tr><th>นักศึกษา</th><th>รหัสนักศึกษา</th><th>ภาควิชา</th><th>ชั้นปี</th><th>รายวิชา / กลุ่ม</th><th>วันที่ลงทะเบียน</th><th>สถานะ</th></tr></thead>
+      <tbody>
+      {% for item in roster %}
+        <tr>
+          <td><div class="student-person"><span class="avatar avatar-initial avatar-student">{{ item.full_name[:1] }}</span><span><strong>{{ item.full_name }}</strong><small>{{ item.email or 'ไม่ได้ระบุอีเมล' }}</small></span></div></td>
+          <td><span class="student-code">{{ item.student_code }}</span></td>
+          <td><span class="dept-badge">{{ item.department_code }}</span><small class="sub-cell">{{ item.department_name }}</small></td>
+          <td><span class="year-chip">ปี {{ item.year_level }}</span></td>
+          <td><strong>{{ item.course_code }} · กลุ่ม {{ item.section_no }}</strong><small class="sub-cell">{{ item.course_name }}</small></td>
+          <td><span class="date-cell">{{ (item.enrolled_at or '')[:10] }}</span></td>
+          <td><span class="status-badge status-enrollment-{{ item.enrollment_status }}"><i></i>{{ enrollment_labels.get(item.enrollment_status, item.enrollment_status) }}</span></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7"><div class="table-empty"><span>ไม่พบรายชื่อนักศึกษา</span><small>ลองเลือกกลุ่มเรียนอื่นหรือแก้คำค้นหา</small></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="table-foot"><span>แสดง {{ roster|length }} รายการลงทะเบียน</span><span><i class="db-dot"></i>ข้อมูลจาก Enrollments และ Students</span></div>
+</section>
+<section class="helper-strip"><span class="helper-icon">✦</span><span>เลือกรายวิชาจากตัวกรองเพื่อดู roster ของกลุ่มนั้นโดยเฉพาะ</span><a href="{{ url_for('manage_sections') }}">ไปหน้าจัดการกลุ่มเรียน <b>→</b></a></section>
+{% endblock %}
