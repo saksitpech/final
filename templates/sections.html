@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}จัดการกลุ่มเรียน{% endblock %}
+{% block breadcrumb %}จัดการกลุ่มเรียน{% endblock %}
+{% block content %}
+<section class="page-heading page-heading-row">
+  <div><div class="eyebrow"><span class="eyebrow-line"></span>COURSE MANAGEMENT</div><h1>จัดการกลุ่มเรียน<span class="title-period">.</span></h1><p>ดูแลรายวิชา ผู้สอน ห้องเรียน และจำนวนรับในที่เดียว</p></div>
+  <a class="button button-primary" href="{{ url_for('manage_sections', modal='new') }}"><span class="plus">+</span> เพิ่มกลุ่มเรียน</a>
+</section>
+
+<section class="stats-grid stats-grid-three">
+  <article class="stat-card"><div class="stat-icon stat-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"></rect><path d="M8 3.5v4M16 3.5v4M4 9.5h16M8 13h3M8 16h6"></path></svg></div><div><span>กลุ่มเรียนทั้งหมด</span><strong>{{ stats.sections or 0 }}</strong></div><small class="stat-note">รายการ</small></article>
+  <article class="stat-card"><div class="stat-icon stat-mint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18.5V5.8A1.8 1.8 0 0 1 5.8 4H20v16H5.8A1.8 1.8 0 0 1 4 18.5Z"></path><path d="M8 8h8M8 11h8M8 14h5"></path></svg></div><div><span>เปิดรับลงทะเบียน</span><strong>{{ stats.open_sections or 0 }}</strong></div><small class="stat-note">กลุ่มเรียน</small></article>
+  <article class="stat-card stat-card-dark"><div class="stat-icon stat-peach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 4l8 3.5-8 3.5-8-3.5Z"></path><path d="M6 10v5.5c3.5 3 8.5 3 12 0V10"></path></svg></div><div><span>ที่นั่งรวม</span><strong>{{ stats.seats or 0 }}</strong></div><small class="stat-note">จำนวนรับทั้งหมด</small></article>
+</section>
+
+<section class="panel data-panel">
+  <div class="panel-heading list-heading">
+    <div><div class="eyebrow">SECTION DIRECTORY</div><h2>รายการกลุ่มเรียน</h2><p>ข้อมูลจากตาราง Course_Sections และตารางที่เกี่ยวข้อง</p></div>
+    <form class="filter-form" method="get" action="{{ url_for('manage_sections') }}">
+      <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg><input type="search" name="q" value="{{ search }}" placeholder="ค้นหารายวิชา อาจารย์ หรือห้อง"></label>
+      <select class="filter-select" name="term_id" aria-label="เลือกภาคการศึกษา">
+        <option value="">ทุกภาคการศึกษา</option>
+        {% for term in terms %}<option value="{{ term.term_id }}" {% if selected_term == term.term_id|string %}selected{% endif %}>{% if term.semester_no == 3 %}ฤดูร้อน{% else %}ภาค {{ term.semester_no }}{% endif %} / {{ term.academic_year }}</option>{% endfor %}
+      </select>
+      <button class="button button-quiet" type="submit">ค้นหา</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table section-table">
+      <thead><tr><th>รายวิชา</th><th>ผู้สอน</th><th>ภาคเรียน</th><th>วัน / เวลา</th><th>ห้องเรียน</th><th>ลงทะเบียน</th><th>สถานะ</th><th></th></tr></thead>
+      <tbody>
+      {% for item in sections %}
+        <tr>
+          <td><div class="course-cell"><span class="course-mini-icon">▤</span><span><strong>{{ item.course_code }} · กลุ่ม {{ item.section_no }}</strong><small>{{ item.course_name }}</small></span></div></td>
+          <td><div class="person-cell"><span class="avatar avatar-initial">{{ item.instructor_name[:1] }}</span><span>{{ item.instructor_name }}</span></div></td>
+          <td><span class="term-label">{% if item.semester_no == 3 %}ฤดูร้อน{% else %}ภาค {{ item.semester_no }}{% endif %}</span><small class="sub-cell">ปี {{ item.academic_year }}</small></td>
+          <td><strong>{{ day_labels.get(item.day_of_week, item.day_of_week) }}</strong><small class="sub-cell">{{ item.start_time }} - {{ item.end_time }}</small></td>
+          <td><strong>{{ item.building_code }} / {{ item.room_code }}</strong><small class="sub-cell">{{ item.building_name }}</small></td>
+          <td><div class="seat-count"><strong>{{ item.enrolled_count }}<small> / {{ item.max_students }}</small></strong><span class="seat-track"><i style="width: {{ [((item.enrolled_count / item.max_students) * 100)|round|int, 100]|min }}%"></i></span></div></td>
+          <td><span class="status-badge status-badge-{{ item.section_status }}"><i></i>{{ status_labels.get(item.section_status, item.section_status) }}</span></td>
+          <td><div class="row-actions"><a class="icon-button" href="{{ url_for('manage_sections', edit=item.section_id) }}" aria-label="แก้ไข {{ item.course_code }}" title="แก้ไข"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.8L19 8.4 15.6 5 4.8 15.8 4 20Z"></path></svg></a><form method="post" action="{{ url_for('manage_sections') }}" onsubmit="return confirm('ต้องการลบกลุ่มเรียนนี้หรือไม่?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="section_id" value="{{ item.section_id }}"><button class="icon-button danger-icon" type="submit" aria-label="ลบ {{ item.course_code }}" title="ลบ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9 7V4.5h6V7m2 0-.8 13H7.8L7 7m3.5 3v6m3-6v6"></path></svg></button></form></div></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8"><div class="table-empty"><span>ไม่พบกลุ่มเรียน</span><small>ลองเปลี่ยนคำค้นหาหรือเพิ่มรายการใหม่</small></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="table-foot"><span>แสดง {{ sections|length }} รายการ</span><span><i class="db-dot"></i>ข้อมูลเชื่อมต่อ SQLite</span></div>
+</section>
+
+<section class="helper-strip"><span class="helper-icon">✦</span><span><strong>ทิป:</strong> เลือกภาคเรียน ห้อง และช่วงเวลาให้ตรงกันก่อนกดบันทึก ระบบจะช่วยตรวจสอบการใช้ห้องและผู้สอนซ้ำในเวลาเดียวกัน</span></section>
+
+{% if modal %}
+  {% set values = form_values %}
+  <div class="modal-backdrop" data-modal-backdrop>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-topline"><div><div class="eyebrow">SECTION DETAILS</div><h2 id="modal-title">{{ 'แก้ไขกลุ่มเรียน' if modal == 'edit' else 'เพิ่มกลุ่มเรียนใหม่' }}</h2><p>กรอกข้อมูลการเปิดสอน แล้วเลือกวันเวลาและห้องเรียน</p></div><a href="{{ url_for('manage_sections') }}" class="modal-close" aria-label="ปิด">×</a></div>
+      {% if error_message %}<div class="form-error">{{ error_message }}</div>{% endif %}
+      <form method="post" action="{{ url_for('manage_sections') }}" class="section-form">
+        <input type="hidden" name="action" value="{{ 'update' if modal == 'edit' else 'create' }}">
+        {% if modal == 'edit' %}<input type="hidden" name="section_id" value="{{ values.get('section_id', editing.section_id if editing else '') }}">{% endif %}
+        <div class="form-grid">
+          <label class="form-field form-field-wide"><span>รายวิชา <b>*</b></span><select name="course_id" required><option value="">เลือกรายวิชา</option>{% for item in form_options.courses %}<option value="{{ item.course_id }}" {% if values.get('course_id', '')|string == item.course_id|string %}selected{% endif %}>{{ item.course_code }} · {{ item.course_name }}</option>{% endfor %}</select></label>
+          <label class="form-field"><span>อาจารย์ผู้สอน <b>*</b></span><select name="instructor_id" required><option value="">เลือกอาจารย์</option>{% for item in form_options.instructors %}<option value="{{ item.instructor_id }}" {% if values.get('instructor_id', '')|string == item.instructor_id|string %}selected{% endif %}>{{ item.full_name }}</option>{% endfor %}</select></label>
+          <label class="form-field"><span>ภาคการศึกษา <b>*</b></span><select name="term_id" required><option value="">เลือกภาคเรียน</option>{% for item in form_options.terms %}<option value="{{ item.term_id }}" {% if values.get('term_id', '')|string == item.term_id|string %}selected{% endif %}>{% if item.semester_no == 3 %}ฤดูร้อน{% else %}ภาค {{ item.semester_no }}{% endif %} / {{ item.academic_year }}</option>{% endfor %}</select></label>
+          <label class="form-field"><span>ห้องเรียน <b>*</b></span><select name="classroom_id" required><option value="">เลือกห้อง</option>{% for item in form_options.classrooms %}<option value="{{ item.classroom_id }}" {% if values.get('classroom_id', '')|string == item.classroom_id|string %}selected{% endif %}>{{ item.building_code }} · {{ item.room_code }} ({{ item.building_name }})</option>{% endfor %}</select></label>
+          <label class="form-field"><span>วันและเวลา <b>*</b></span><select name="time_slot_id" required><option value="">เลือกช่วงเวลา</option>{% for item in form_options.time_slots %}<option value="{{ item.time_slot_id }}" {% if values.get('time_slot_id', '')|string == item.time_slot_id|string %}selected{% endif %}>{{ day_labels.get(item.day_of_week, item.day_of_week) }} · คาบ {{ item.slot_label }} · {{ item.start_time }}-{{ item.end_time }}</option>{% endfor %}</select></label>
+          <label class="form-field"><span>เลขกลุ่ม <b>*</b></span><input type="number" name="section_no" min="1" value="{{ values.get('section_no', '1') }}" required></label>
+          <label class="form-field"><span>จำนวนรับสูงสุด <b>*</b></span><input type="number" name="max_students" min="1" value="{{ values.get('max_students', '30') }}" required></label>
+          <label class="form-field"><span>สถานะ</span><select name="section_status"><option value="open" {% if values.get('section_status', 'open') == 'open' %}selected{% endif %}>เปิดรับ</option><option value="full" {% if values.get('section_status') == 'full' %}selected{% endif %}>เต็มแล้ว</option><option value="closed" {% if values.get('section_status') == 'closed' %}selected{% endif %}>ปิดรับ</option></select></label>
+        </div>
+        <div class="form-actions"><a class="button button-quiet" href="{{ url_for('manage_sections') }}">ยกเลิก</a><button class="button button-primary" type="submit">{{ 'บันทึกการแก้ไข' if modal == 'edit' else 'บันทึกกลุ่มเรียน' }}</button></div>
+      </form>
+    </section>
+  </div>
+{% endif %}
+{% endblock %}
