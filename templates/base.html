@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#edf4f8">
+  <title>{% block title %}CourseSpace{% endblock %} | CourseSpace</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('schedule') }}" aria-label="CourseSpace home">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"></rect><path d="M7.5 3.5v4M16.5 3.5v4M3.5 9.5h17M8 13h3M8 16h6"></path></svg></span>
+        <span><strong>course<span>space</span></strong><small>ACADEMIC PLANNER</small></span>
+      </a>
+
+      <div class="sidebar-caption">WORKSPACE</div>
+      <nav class="main-nav" aria-label="เมนูหลัก">
+        <a class="nav-link {% if active_page == 'schedule' %}active{% endif %}" href="{{ url_for('schedule') }}">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"></rect><path d="M7.5 3.5v4M16.5 3.5v4M3.5 9.5h17M8 13h2M13 13h3M8 16h2"></path></svg></span>
+          <span>ตารางเรียน</span><span class="nav-arrow">›</span>
+        </a>
+        <a class="nav-link {% if active_page == 'sections' %}active{% endif %}" href="{{ url_for('manage_sections') }}">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"></rect><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"></rect><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"></rect><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"></rect></svg></span>
+          <span>จัดการกลุ่มเรียน</span><span class="nav-arrow">›</span>
+        </a>
+        <a class="nav-link {% if active_page == 'students' %}active{% endif %}" href="{{ url_for('students') }}">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"></path><circle cx="10" cy="7.5" r="3.5"></circle><path d="M17 4.5a3.5 3.5 0 0 1 0 6.8M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.3"></path></svg></span>
+          <span>รายชื่อนักศึกษา</span><span class="nav-arrow">›</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-tip">
+        <div class="tip-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8l8-4.5Z"></path><path d="m8 10 2.5 2.5L16 7"></path></svg></div>
+        <div><strong>เรียนเป็นระบบ</strong><span>วางแผนให้ทุกสัปดาห์</span></div>
+      </div>
+      <div class="sidebar-user">
+        <div class="avatar avatar-small">IT</div>
+        <div class="user-meta"><strong>นักศึกษา IT</strong><span>Course planner</span></div>
+        <span class="online-dot" title="พร้อมใช้งาน"></span>
+      </div>
+      <div class="sidebar-footer"><span class="db-dot"></span>เชื่อมต่อฐานข้อมูลแล้ว</div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="crumb"><span>Workspace</span><i>/</i><strong>{% block breadcrumb %}ตารางเรียน{% endblock %}</strong></div>
+        <div class="topbar-right">
+          <span class="today-chip"><span class="today-dot"></span>COURSE SCHEDULE</span>
+          <div class="avatar avatar-top">S</div>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" role="status">
+            {% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="page-content">
+        {% block content %}{% endblock %}
+      </div>
+      <footer class="app-footer"><span>COURSESPACE</span><span>วางแผนการเรียนให้ง่ายขึ้น</span></footer>
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
