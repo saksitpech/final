@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}ตารางเรียน{% endblock %}
+{% block breadcrumb %}ตารางเรียน{% endblock %}
+{% block content %}
+<section class="page-heading hero-heading">
+  <div class="heading-copy">
+    <div class="eyebrow"><span class="eyebrow-line"></span>YOUR WEEK AT A GLANCE</div>
+    <h1>{{ greeting }}<span class="title-period">.</span></h1>
+    <p>จัดตารางการเรียนให้ชัดเจน แล้วเริ่มต้นสัปดาห์อย่างมั่นใจ</p>
+  </div>
+  <form class="term-switch" method="get" action="{{ url_for('schedule') }}">
+    <label for="term_id">ภาคการศึกษา</label>
+    <div class="select-wrap">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"></rect><path d="M7.5 3.5v4M16.5 3.5v4M3.5 9.5h17"></path></svg>
+      <select id="term_id" name="term_id" onchange="this.form.submit()">
+        {% for term in terms %}
+          <option value="{{ term.term_id }}" {% if term.term_id == selected_term_id %}selected{% endif %}>
+            {% if term.semester_no == 3 %}ภาคฤดูร้อน{% else %}ภาคเรียนที่ {{ term.semester_no }}{% endif %} / {{ term.academic_year }}
+          </option>
+        {% endfor %}
+      </select>
+      <span class="select-chevron">⌄</span>
+    </div>
+  </form>
+  <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+  <div class="hero-spark spark-one"></div><div class="hero-spark spark-two"></div>
+</section>
+
+<section class="stats-grid" aria-label="สรุปภาคการศึกษา">
+  <article class="stat-card">
+    <div class="stat-icon stat-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v13H4zM8 3.5v4M16 3.5v4M4 9h16M8 12.5h3M8 15.5h7"></path></svg></div>
+    <div><span>กลุ่มเรียน</span><strong>{{ stats.sections or 0 }}</strong></div><small class="stat-note">ภาคการศึกษานี้</small>
+  </article>
+  <article class="stat-card">
+    <div class="stat-icon stat-peach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 4l8 3.5-8 3.5-8-3.5Z"></path><path d="M6 10v5.5c3.5 3 8.5 3 12 0V10M20 8v6"></path></svg></div>
+    <div><span>รายวิชา</span><strong>{{ stats.courses or 0 }}</strong></div><small class="stat-note">ที่เปิดสอน</small>
+  </article>
+  <article class="stat-card">
+    <div class="stat-icon stat-lilac"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"></circle><path d="M3.5 19v-1.2a4.3 4.3 0 0 1 4.3-4.3h2.4a4.3 4.3 0 0 1 4.3 4.3V19M16 5.5a3.2 3.2 0 0 1 0 6.2M17 14h.7a3.8 3.8 0 0 1 3.8 3.8V19"></path></svg></div>
+    <div><span>อาจารย์</span><strong>{{ stats.instructors or 0 }}</strong></div><small class="stat-note">ผู้สอนในตาราง</small>
+  </article>
+  <article class="stat-card stat-card-dark">
+    <div class="stat-icon stat-mint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19v-1.2a4.2 4.2 0 0 1 4.2-4.2h3.6a4.2 4.2 0 0 1 4.2 4.2V19"></path><circle cx="10" cy="7.5" r="3.5"></circle><path d="M16.5 11.5a3.5 3.5 0 1 0 0-7M17.8 14a3.8 3.8 0 0 1 2.7 3.6V19"></path></svg></div>
+    <div><span>ลงทะเบียนแล้ว</span><strong>{{ stats.students or 0 }}</strong></div><small class="stat-note">นักศึกษาในกลุ่มเรียน</small>
+  </article>
+</section>
+
+<div class="content-grid schedule-layout">
+  <section class="panel schedule-panel">
+    <div class="panel-heading">
+      <div><div class="eyebrow">WEEKLY OVERVIEW</div><h2>ตารางประจำสัปดาห์</h2><p>เลือกภาคเรียนด้านบนเพื่อเปลี่ยนตาราง</p></div>
+      <div class="view-pill"><span class="pill-active">สัปดาห์</span><span>รายวิชา {{ stats.courses or 0 }}</span></div>
+    </div>
+    {% if classes %}
+      <div class="week-scroll">
+        <div class="week-grid" style="--day-count: {{ days|length }}">
+          {% for day in days %}
+            {% set day_classes = classes|selectattr('day_of_week', 'equalto', day)|list %}
+            <div class="day-column">
+              <div class="day-header"><strong>{{ day_labels.get(day, day) }}</strong><span>{{ day_classes|length }} วิชา</span></div>
+              <div class="day-cards">
+                {% for item in day_classes %}
+                  <article class="class-card class-color-{{ loop.index0 % 4 }}">
+                    <div class="class-card-top"><span class="course-code">{{ item.course_code }}</span><span class="period-badge">คาบ {{ item.slot_label or loop.index }}</span></div>
+                    <h3>{{ item.course_name }}</h3>
+                    <div class="class-time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3 2"></path></svg>{{ item.start_time }} - {{ item.end_time }}</div>
+                    <div class="class-location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"></path><circle cx="12" cy="10" r="2"></circle></svg>{{ item.building_code }} · ห้อง {{ item.room_code }}</div>
+                    <div class="class-card-footer"><span>{{ item.instructor_name }}</span><span class="status-dot status-{{ item.section_status }}">{{ status_labels.get(item.section_status, item.section_status) }}</span></div>
+                  </article>
+                {% else %}
+                  <div class="day-empty"><span class="empty-dash"></span><small>ไม่มีเรียน</small></div>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state"><div class="empty-calendar">▦</div><strong>ยังไม่มีรายวิชาในภาคเรียนนี้</strong><span>ลองเลือกภาคเรียนอื่น หรือเพิ่มกลุ่มเรียนใหม่</span><a class="button button-primary button-small" href="{{ url_for('manage_sections', modal='new') }}">เพิ่มกลุ่มเรียน</a></div>
+    {% endif %}
+    <div class="schedule-legend"><span><i class="legend-dot legend-blue"></i>รายวิชาบรรยาย</span><span><i class="legend-dot legend-navy"></i>วิชาปฏิบัติ</span><span><i class="legend-dot legend-soft"></i>เวลาเรียนตามฐานข้อมูล</span></div>
+  </section>
+
+  <aside class="right-rail">
+    <section class="panel next-panel">
+      <div class="panel-heading compact"><div><div class="eyebrow">UP NEXT</div><h2>คาบถัดไป</h2></div><span class="round-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span></div>
+      {% if classes %}
+        {% set next_class = classes[0] %}
+        <div class="next-card">
+          <div class="next-date"><span class="next-day">{{ day_labels.get(next_class.day_of_week, next_class.day_of_week) }}</span><span>{{ next_class.start_time }} - {{ next_class.end_time }}</span></div>
+          <h3>{{ next_class.course_code }}</h3><p>{{ next_class.course_name }}</p>
+          <div class="next-meta"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M5 20a7 7 0 0 1 14 0"></path></svg>{{ next_class.instructor_name }}</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"></path><circle cx="12" cy="10" r="2"></circle></svg>{{ next_class.building_code }} / {{ next_class.room_code }}</span></div>
+        </div>
+        <a class="panel-link" href="{{ url_for('manage_sections', term_id=selected_term_id) }}">ดูและจัดการกลุ่มเรียน <span>→</span></a>
+      {% else %}
+        <p class="muted-copy">เพิ่มกลุ่มเรียนเพื่อเริ่มวางตาราง</p>
+      {% endif %}
+    </section>
+
+    <section class="panel checklist-panel">
+      <div class="panel-heading compact"><div><div class="eyebrow">A LITTLE REMINDER</div><h2>เช็กก่อนเข้าเรียน</h2></div><span class="check-icon">✓</span></div>
+      <label class="check-row"><input type="checkbox"><span class="custom-check"></span><span>ตรวจสอบห้องเรียนของวันนี้</span></label>
+      <label class="check-row"><input type="checkbox"><span class="custom-check"></span><span>เตรียมอุปกรณ์สำหรับวิชา Lab</span></label>
+      <div class="reminder-footer"><span class="tiny-spark">✦</span>ก้าวเล็ก ๆ ทำให้สัปดาห์ราบรื่น</div>
+    </section>
+
+    <section class="activity-card">
+      <div class="activity-top"><span>STUDY RHYTHM</span><span class="activity-icon">✧</span></div>
+      <strong>{{ stats.sections or 0 }} <small>กลุ่มเรียน</small></strong>
+      <p>ใน {{ 'ภาคฤดูร้อน' if selected_term.semester_no == 3 else 'ภาคเรียนที่ ' ~ selected_term.semester_no }} / {{ selected_term.academic_year }}</p>
+      <div class="activity-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="activity-bottom"><span>วางแผนต่อเนื่อง</span><span>↗</span></div>
+    </section>
+  </aside>
+</div>
+{% endblock %}
